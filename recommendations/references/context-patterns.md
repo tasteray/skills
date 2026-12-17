@@ -34,7 +34,7 @@ Understand how context size maps to automatic profile-tier billing:
 > "Looking for something like Severance" → `"similar to Severance"`
 
 **Implicit preferences:**
-> "That movie was way too long" → constraint `runtime_max: 120`
+> "That movie was way too long" → preference `"shorter runtime"` (ask for an explicit cutoff before setting a hard `runtime_max` constraint)
 > "I always fall asleep during slow movies" → `"faster pacing"`
 > "The ending was so predictable" → `"dislikes: predictable endings"`
 

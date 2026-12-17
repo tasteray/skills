@@ -12,9 +12,9 @@ People trust recommendations when they understand why something was chosen for t
 
 ## Confidence Interpretation
 
-### Score Ranges
+### Score Ranges (`POST /v1/recommend` & `POST /v1/explain`)
 
-The API returns a confidence score (0-1) for each recommendation. Interpret and present accordingly:
+`POST /v1/recommend` and `POST /v1/explain` return a `confidence` float on a `0.0–1.0` scale. Interpret and present accordingly (for `POST /v1/choose`, which uses `0–100` integer `match_percent` and `confidence_percent` plus `satisfaction_tier`, see below):
 
 | Score | Label | Presentation Approach |
 |-------|-------|----------------------|
@@ -182,7 +182,7 @@ Response:
 > - **Watch out for:** [`potential_concerns`]
 > - **Close alternative (if requested):** [`alternatives[].name` — `key_difference`]"
 
-When presenting `POST /v1/choose` (`Ray Instant`) results, lead with `satisfaction_tier` (`top_pick` / `great`) and `match_percent` / `confidence_percent`, surface any active flags in `issues.active` (`too_expensive`, `too_long`, `too_intense`, `too_complex`, `style_mismatch`, `constraint_conflict`), and highlight `custom_checks` results or Stage-L3 `explanation.why_match` when `options.explain_top` is set.
+When presenting `POST /v1/choose` (`Ray Instant`) results, note that `match_percent` and `confidence_percent` are on a `0–100` integer scale (not the `0.0–1.0` scale above). Lead with `satisfaction_tier` (`top_pick` / `great`) and `is_good_pick` / `will_delight` (`0 | 1`), surface any active flags in `issues.active` (`too_expensive`, `too_long`, `too_intense`, `too_complex`, `style_mismatch`, `constraint_conflict`), and highlight `custom_checks` results or Stage-L3 `explanation.why_match` when `options.explain_top` is set.
 
 ### Handling Rejection
 

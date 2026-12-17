@@ -40,7 +40,7 @@ Deep psychological profiling through patient, research-backed conversation. Your
 
 ## Recommendations
 
-Personalized recommendations, sub-300ms reranking, Catalog Grounding, and explainable fit verdicts powered by the **TasteRay Business - Recommendation API** (`https://api.tasteray.com`). Your agent builds rich context from conversation — preferences, constraints, string-rated history, and psychological profiles (up to 4,000 characters) — then routes across **Ray Instant** (`POST /v1/choose`, `150–300 ms`), **Ray Fast** (`1.2–3.5 s`), and **Ray Deep** (`4–12 s`, optional semantic web grounding), or recalls from `500–1,000,000+` synced SKUs via **Catalog Grounding** (`/v1/catalogs/*`).
+Personalized recommendations, sub-300ms reranking, Catalog Grounding, and explainable fit verdicts powered by the **TasteRay Business - Recommendation API** (`https://api.tasteray.com`). Your agent builds rich context from conversation — preferences, constraints, string-rated history, and psychological profiles (up to 4,000 characters) — then routes across **Ray Instant** (`POST /v1/choose`, `150–300 ms`), **Ray Fast** (`1.2–3.5 s`), and **Ray Deep** (`4–12 s` ungrounded; `9–16 s` standard web / `14–25 s` deep web), or recalls from `500–1,000,000+` synced SKUs via **Catalog Grounding** (`/v1/catalogs/*`).
 
 **Open verticals (all API keys work across any vertical string):**
 - Entertainment (`movies`, `tv-series`, `games`, `books`, `music`, `podcasts`)
@@ -50,10 +50,10 @@ Personalized recommendations, sub-300ms reranking, Catalog Grounding, and explai
 - Services & custom domains (`jobs`, `courses`, `finance`, or any custom noun)
 
 **What it enables:**
-- Rerank `1–50` inline items or `500–1M+` synced SKUs in `150–420 ms` with calibrated `match_percent`, `confidence_percent`, `0/1` flags, `issues`, and `custom_checks` (`POST /v1/choose`)
+- Rerank `1–25` inline items in `150–300 ms` (`26–50` items in `250–450 ms`) or `500–1M+` synced SKUs in `220–420 ms` with calibrated `match_percent`, `confidence_percent`, `0/1` flags, `issues`, and `custom_checks` (`POST /v1/choose`)
 - Generate or rank explainable recommendations with `why_match`, `key_factors`, and `potential_concerns` (`POST /v1/recommend`)
 - Explain *why* a single item fits or misses a person's taste, with caveats and alternatives (`POST /v1/explain`)
-- Report conversions, holdout lift, and refund clawbacks at `0` credits (`POST /v1/outcomes`)
+- Record conversions, refund clawbacks, and `holdout_arm` attribution events at `0` credits (`POST /v1/outcomes`; view treatment/control holdout rollups via `GET /v1/usage`)
 - Connect keyless demo endpoints (`/v1/demo/*`), Remote Streamable-HTTP MCP (`https://api.tasteray.com/mcp`), `@tasteray/business-mcp@0.4.0` (13 tools), or the TasteRay ForMe PDP widget (`forme.tasteray.com`)
 
 **Try it:**
