@@ -3,11 +3,11 @@
   "name": "tasteray-skills",
   "description": "Psychological profiling skills for natural conversation using research-backed techniques",
   "metadata": {
-    "description": "Psychological profiling skills for natural conversation using research-backed techniques. Includes elicitation (narrative identity, self-defining memories, Motivational Interviewing) and personalized recommendations across movies, restaurants, products, travel, and jobs."
+    "description": "Psychological profiling skills for natural conversation using research-backed techniques. Includes elicitation (narrative identity, self-defining memories, Motivational Interviewing) and personalized recommendations, sub-300ms Ray Instant reranking, Ray Fast / Ray Deep explanations, and Catalog Grounding across any open vertical."
   },
   "owner": {
     "name": "TasteRay",
-    "email": "contact@tasteray.com"
+    "email": "hello@tasteray.com"
   },
   "plugins": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "name": "recommendations",
-      "description": "TasteRay API integration for personalized recommendations across verticals (movies, restaurants, products, travel, jobs). Use when you need to recommend items, answer 'what would I like' questions, provide personalized recommendations, rank items for users, explain why something matches their taste, or integrate psychological profiles with recommendation systems.",
+      "description": "TasteRay Business - Recommendation API integration across any open vertical: sub-300ms Ray Instant reranking (/v1/choose), 500–1M+ SKU Catalog Grounding (/v1/catalogs/*), Ray Fast and Ray Deep explainable recommendations (/v1/recommend) and single-item verdicts (/v1/explain), /v1/outcomes attribution, keyless /v1/demo/* routes, and Remote MCP (https://api.tasteray.com/mcp).",
       "source": "./recommendations",
       "strict": false,
       "category": "productivity"
