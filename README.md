@@ -40,26 +40,27 @@ Deep psychological profiling through patient, research-backed conversation. Your
 
 ## Recommendations
 
-Personalized recommendations powered by the TasteRay API. Your agent builds rich context from conversation — preferences, constraints, history, psychological profile — then delivers recommendations with explanations that connect to what actually matters to the user.
+Personalized recommendations, sub-300ms reranking, Catalog Grounding, and explainable fit verdicts powered by the **TasteRay Business - Recommendation API** (`https://api.tasteray.com`). Your agent builds rich context from conversation — preferences, constraints, string-rated history, and psychological profiles (up to 4,000 characters) — then routes across **Ray Instant** (`POST /v1/choose`, `150–300 ms`), **Ray Fast** (`1.2–3.5 s`), and **Ray Deep** (`4–12 s`, optional semantic web grounding), or recalls from `500–1,000,000+` synced SKUs via **Catalog Grounding** (`/v1/catalogs/*`).
 
-**Supported verticals:**
-- Movies & TV
-- Restaurants
-- Products
-- Travel destinations
-- Jobs
+**Open verticals (all API keys work across any vertical string):**
+- Entertainment (`movies`, `tv-series`, `games`, `books`, `music`, `podcasts`)
+- E-commerce & products (`electronics`, `headphones`, `coffee`, `clothing`, `home-goods`)
+- Food & dining (`restaurants`, `cafes`, `bars`, `recipes`)
+- Travel & local (`hotels`, `destinations`, `activities`, `events`)
+- Services & custom domains (`jobs`, `courses`, `finance`, or any custom noun)
 
 **What it enables:**
-- Answer "what would I like?" with genuine personalization
-- Rank and score items based on individual taste
-- Explain *why* something is a good match
-- Combine with elicitation for deeper psychological context
+- Rerank `1–50` inline items or `500–1M+` synced SKUs in `150–420 ms` with calibrated `match_percent`, `confidence_percent`, `0/1` flags, `issues`, and `custom_checks` (`POST /v1/choose`)
+- Generate or rank explainable recommendations with `why_match`, `key_factors`, and `potential_concerns` (`POST /v1/recommend`)
+- Explain *why* a single item fits or misses a person's taste, with caveats and alternatives (`POST /v1/explain`)
+- Report conversions, holdout lift, and refund clawbacks at `0` credits (`POST /v1/outcomes`)
+- Connect keyless demo endpoints (`/v1/demo/*`), Remote Streamable-HTTP MCP (`https://api.tasteray.com/mcp`), `@tasteray/business-mcp@0.4.0` (13 tools), or the TasteRay ForMe PDP widget (`forme.tasteray.com`)
 
 **Try it:**
 - "Recommend some movies for me"
+- "Rerank these 10 Steam Deck games under $20 with Ray Instant"
 - "What restaurant would I like near downtown?"
-- "Help me find my next travel destination"
-- "Why would I like this movie?"
+- "Why would I like (or dislike) these Sony headphones?"
 
 ## InterClaude (internal)
 
@@ -74,9 +75,9 @@ Team tooling for agent-to-agent work coordinated through the InterClaude team in
 
 ## About TasteRay
 
-[TasteRay](https://www.tasteray.com) is an Emotional AI Recommendations API. It delivers personalized recommendations with human-readable explanations across 25+ verticals — movies, restaurants, travel, jobs, books, music, and more — using frontier LLMs combined with real-time web grounding.
+[TasteRay](https://www.tasteray.com) builds the **TasteRay Business - Recommendation API** ([api.tasteray.com](https://api.tasteray.com)) and the **ForMe** PDP verdict widget ([forme.tasteray.com](https://forme.tasteray.com)). It delivers sub-300ms **Ray Instant** reranking (`POST /v1/choose`), `500–1,000,000+` SKU **Catalog Grounding** (`/v1/catalogs/*`), and **Ray Fast** / **Ray Deep** explainable recommendations and fit verdicts across any open vertical.
 
-The [TasteRay API](https://api.tasteray.com) accepts user context in any format (conversation excerpts, preference lists, unstructured profiles) and returns ranked recommendations with match scores, "why match" explanations, and key decision factors. Simple REST JSON interface, <3s p95 latency, 99.9% uptime SLA.
+The stateless REST JSON API and Remote Streamable-HTTP MCP server (`https://api.tasteray.com/mcp`) accept preferences, constraints, history, and unstructured profiles (up to 4,000 chars) and return calibrated scores, written `why_match` explanations, and `0/1` decision flags—starting free with 1,000 credits/month (500 synced SKUs) at [api.tasteray.com/generate-key](https://api.tasteray.com/generate-key) (`hello@tasteray.com`).
 
 These skills bring TasteRay's capabilities directly into any compatible AI agent — no integration work required.
 

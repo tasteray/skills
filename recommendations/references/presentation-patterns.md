@@ -170,19 +170,19 @@ Start with your top 2-3 recommendations:
 
 ### Deep Dive on Request
 
-When they ask for more about a specific item, use `/v1/explain`:
+When they ask for more about a specific item, call `POST /v1/explain` (with `item: { name, type }` and `context.user_preferences` / `context.profile`) and surface `explanation.summary`, `explanation.detailed_reasoning` (`taste_alignment`, `constraint_satisfaction`, `unique_factors`), `explanation.potential_concerns`, and optional `explanation.alternatives`:
 
 > "Tell me more about [Item]."
 
 Response:
-> "[Item] specifically matches your preferences because:
+> "[`explanation.summary`]
 >
-> - **[Preference 1]**: [How it matches]
-> - **[Preference 2]**: [How it matches]
->
-> It's similar to [History Item] in that [connection]. The main difference is [difference].
->
-> One thing to be aware of: [potential concern from API response]."
+> - **Why it aligns:** [`detailed_reasoning.taste_alignment`]
+> - **Constraints & standout factors:** [`detailed_reasoning.constraint_satisfaction` / `unique_factors`]
+> - **Watch out for:** [`potential_concerns`]
+> - **Close alternative (if requested):** [`alternatives[].name` — `key_difference`]"
+
+When presenting `POST /v1/choose` (`Ray Instant`) results, lead with `satisfaction_tier` (`top_pick` / `great`) and `match_percent` / `confidence_percent`, surface any active flags in `issues.active` (`too_expensive`, `too_long`, `too_intense`, `too_complex`, `style_mismatch`, `constraint_conflict`), and highlight `custom_checks` results or Stage-L3 `explanation.why_match` when `options.explain_top` is set.
 
 ### Handling Rejection
 
