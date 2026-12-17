@@ -4,7 +4,7 @@ description: 'TasteRay Business - Recommendation API integration for sub-300ms r
 license: MIT
 metadata:
   author: tasteray
-  version: "0.10.0"
+  version: "2.0.0"
 ---
 
 # Recommendations
@@ -38,7 +38,7 @@ Great recommendations come from deep understanding of the person—their prefere
 - **Open verticals:** `vertical` is any non-empty string (`movies`, `games`, `restaurants`, `headphones`, `books`, `travel`, `jobs`, `sourdough starters`). All API keys work across **every** vertical.
 - **Keyless demo routes (no API key, IP-limited 5 req/min, 25 req/day):** `POST /v1/demo/choose`, `/v1/demo/recommend`, `/v1/demo/explain`, `/v1/demo/discover` (including built-in demo catalogs `demo-games-catalog`, `demo-movies-catalog`, `demo-electronics-catalog`).
 - **Remote Streamable-HTTP MCP (`2025-03-26`):** `https://api.tasteray.com/mcp` (optional auth; falls back to keyless demo without a key).
-- **Local stdio MCP (`@tasteray/business-mcp@0.4.0`, 13 tools):** `npx -y github:tasteray/business-mcp`.
+- **Local stdio MCP (`@tasteray/business-mcp@0.4.0`, 13 tools):** Prefer the Remote Streamable-HTTP MCP above; when running stdio locally alongside `TASTERAY_API_KEY`, pin a verified tag or commit (`npx github:tasteray/business-mcp#<tag-or-sha>`).
 - **Machine-readable specs:** `https://api.tasteray.com/SKILL.md`, `https://api.tasteray.com/docs.md`, `https://api.tasteray.com/openapi.json`, `https://api.tasteray.com/.well-known/ai-catalog.json`.
 - **Embeddable PDP widget (`TasteRay ForMe`):** `https://forme.tasteray.com/widget.js` (`$0` Co-branded — optional 50/50 affiliate CPS for 100k+ monthly visit publishers — or `1 credit / session` White-Label on Growth+; see `https://forme.tasteray.com/SKILL.md`).
 
@@ -224,7 +224,7 @@ When paired with the `elicitation` skill, distill self-defining memories, core v
 ## Error Handling & Rate Limits
 
 - Read `error.code` (always uppercase): `INVALID_REQUEST` (400), `MISSING_API_KEY` / `INVALID_API_KEY` (401), `CATALOG_FORBIDDEN` (403), `NOT_FOUND` / `CATALOG_NOT_FOUND` (404), `RATE_LIMIT_EXCEEDED` / `CREDIT_LIMIT_EXCEEDED` / `CATALOG_SKU_LIMIT_EXCEEDED` / `CPS_TELEMETRY_MISSING` (429), `INTERNAL_ERROR` (500).
-- **`X-RateLimit-Reset` is Unix epoch milliseconds** (not seconds). On HTTP `429`, honor `Retry-After` (seconds) or wait `Math.max(0, Number(headers.get('X-RateLimit-Reset')) - Date.now())`.
+- **`X-RateLimit-Reset` is Unix epoch milliseconds** (not seconds). Only retry HTTP `429` when `error.code === "RATE_LIMIT_EXCEEDED"` (honor `Retry-After` seconds or wait `Math.max(0, Number(headers.get('X-RateLimit-Reset')) - Date.now())`). Never retry-loop on `CREDIT_LIMIT_EXCEEDED`, `CATALOG_SKU_LIMIT_EXCEEDED`, or `CPS_TELEMETRY_MISSING` — stop immediately and surface the quota, SKU cap, or telemetry failure to the caller.
 - Log `meta.request_id` on every request for tracing and support (`hello@tasteray.com`).
 - Only HTTP `200` responses consume credits (`4xx`/`5xx` = `0` credits).
 

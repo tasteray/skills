@@ -487,8 +487,10 @@ Connect directly with zero local installation (omit `headers` to run keyless aga
 
 ### Local stdio MCP (`@tasteray/business-mcp@0.4.0` — 13 tools)
 
+Prefer the zero-install Remote Streamable-HTTP endpoint (`https://api.tasteray.com/mcp`) above. If running locally via stdio alongside `TASTERAY_API_KEY`, pin a verified release tag or commit SHA rather than running an unpinned branch head:
+
 ```bash
-npx -y github:tasteray/business-mcp
+npx github:tasteray/business-mcp#<tag-or-sha>
 ```
 
 Exposes **13 tools** covering the complete API & ForMe surface:
@@ -551,4 +553,4 @@ X-RateLimit-Remaining: 247
 X-RateLimit-Reset: 1797552060000
 ```
 
-> **Critical:** `X-RateLimit-Reset` is a **Unix timestamp in milliseconds** (13 digits, not seconds). Compute wait time as `Math.max(0, Number(res.headers.get('X-RateLimit-Reset')) - Date.now())` or use the integer seconds in `Retry-After`.
+> **Critical:** `X-RateLimit-Reset` is a **Unix timestamp in milliseconds** (13 digits, not seconds). Only wait and retry HTTP `429` when `error.code === "RATE_LIMIT_EXCEEDED"` (computing wait time as `Math.max(0, Number(res.headers.get('X-RateLimit-Reset')) - Date.now())` or using integer seconds in `Retry-After`). Do **not** retry `CREDIT_LIMIT_EXCEEDED`, `CATALOG_SKU_LIMIT_EXCEEDED`, or `CPS_TELEMETRY_MISSING` — stop and report the quota, SKU limit, or missing outcome telemetry.
