@@ -1,0 +1,3 @@
+[test]
+# The suites in test/workers need workerd (cloudflare:workers, Durable Objects): they run with `bun run test:workers`.
+pathIgnorePatterns = ["test/workers/**"]

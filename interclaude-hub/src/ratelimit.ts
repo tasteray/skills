@@ -10,7 +10,9 @@ export class RateLimiter {
   ) {}
 
   allow(key: string, now = Date.now()): boolean {
-    if (this.hits.size > 10_000) this.hits.clear()
+    if (this.hits.size > 10_000) {
+      this.hits.clear()
+    }
     const h = this.hits.get(key)
     if (!h || now - h.windowStart >= this.windowMs) {
       this.hits.set(key, { windowStart: now, count: 1 })

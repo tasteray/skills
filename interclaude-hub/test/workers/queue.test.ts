@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { env, exports } from 'cloudflare:workers'
 import { runInDurableObject } from 'cloudflare:test'
-import type { HubEvent } from '../src/events'
-import { issueToken } from '../src/tokens'
-import type { UserHub } from '../src/user-hub'
-import { BOB } from './fixtures'
+import type { HubEvent } from '../../src/events'
+import { issueToken } from '../../src/tokens'
+import type { UserHub } from '../../src/user-hub'
+import { BOB } from '../fixtures'
 
 let n = 0
 function ev(kind: HubEvent['kind'] = 'task_approved'): HubEvent {
@@ -23,7 +23,7 @@ async function connect(userId: string) {
   const res = await exports.default.fetch('https://hub.test/ws', { headers: { Upgrade: 'websocket', Authorization: `Bearer ${token}` } })
   expect(res.status).toBe(101)
   const ws = res.webSocket!
-  const messages: { type: string; event?: HubEvent; pending?: number }[] = []
+  const messages: Array<{ type: string; event?: HubEvent; pending?: number }> = []
   ws.addEventListener('message', (m) => {
     messages.push(JSON.parse(m.data as string))
   })
@@ -31,7 +31,9 @@ async function connect(userId: string) {
   return { ws, messages, token }
 }
 
-const tick = () => new Promise((r) => setTimeout(r, 50))
+const tick = () => new Promise((r) => {
+    setTimeout(r, 50)
+  })
 
 describe('offline queue', () => {
   it('stores events while offline, serves /inbox, and deletes on ack', async () => {
@@ -49,7 +51,7 @@ describe('offline queue', () => {
 
   it('keeps at most 200 events, dropping the oldest', async () => {
     const hub = hubFor('00000000-0000-4000-8000-000000000102')
-    const ids: string[] = []
+    const ids: Array<string> = []
     for (let i = 0; i < 205; i++) {
       const e = ev()
       ids.push(e.id)
@@ -115,7 +117,7 @@ describe('offline queue', () => {
     const e = ev('task_ready_for_review')
     await hub.enqueue(e)
     const auth = { Authorization: `Bearer ${token}` }
-    const inbox = (await (await exports.default.fetch('https://hub.test/inbox', { headers: auth })).json()) as { events: HubEvent[] }
+    const inbox = (await (await exports.default.fetch('https://hub.test/inbox', { headers: auth })).json()) as { events: Array<HubEvent> }
     expect(inbox.events.map((x) => x.id)).toContain(e.id)
     const ack = await exports.default.fetch('https://hub.test/inbox/ack', { method: 'POST', headers: auth, body: JSON.stringify({ ids: [e.id] }) })
     expect(await ack.json()).toEqual({ acked: 1 })

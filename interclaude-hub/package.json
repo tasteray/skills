@@ -7,15 +7,21 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "vitest run",
+    "test": "bun test --parallel=4",
+    "test:workers": "vitest run",
     "typecheck": "tsc --noEmit",
-    "types": "wrangler types --include-runtime false"
+    "types": "wrangler types --include-runtime false",
+    "lint": "bun lint",
+    "lint:fix": "bun lint --no-script --fix"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.3.0",
     "@cloudflare/vitest-plugin": "^1.8.4",
     "@cloudflare/workers-types": "^5.20261118.1",
+    "oxlint": "^1.98.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.0",
     "wrangler": "^4.164.0"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { env, exports } from 'cloudflare:workers'
-import { issueToken, parseToken } from '../src/tokens'
-import { parsePort, signState, validClientState, verifyState } from '../src/oauth'
-import { ALICE } from './fixtures'
+import { issueToken, parseToken } from '../../src/tokens'
+import { parsePort, signState, validClientState, verifyState } from '../../src/oauth'
+import { ALICE } from '../fixtures'
 
 describe('hub tokens', () => {
   it('issues ah1.<user>.<secret> tokens that parse back', async () => {
@@ -24,7 +24,9 @@ describe('hub tokens', () => {
     await hub.addToken(first.hash, 'Alice')
     expect(await hub.verifySecret(parseToken(first.token)!.secret)).toBe(true)
     expect(await hub.verifySecret('a'.repeat(43))).toBe(false)
-    for (let i = 0; i < 10; i++) await hub.addToken((await issueToken(ALICE)).hash, 'Alice')
+    for (let i = 0; i < 10; i++) {
+      await hub.addToken((await issueToken(ALICE)).hash, 'Alice')
+    }
     expect((await hub.info()).tokens).toBe(10)
     await hub.revokeAll()
     expect(await hub.verifySecret(parseToken(first.token)!.secret)).toBe(false)
@@ -46,8 +48,8 @@ describe('hub tokens', () => {
 
 describe('login state', () => {
   it('round-trips port and client state, rejects tampering and expiry', async () => {
-    const s = await signState({ port: 54321, clientState: 'abcdefgh1234', issuedAt: 1_000_000 }, 'k')
-    expect(await verifyState(s, 'k', 1_000_000 + 60_000)).toEqual({ port: 54321, clientState: 'abcdefgh1234', issuedAt: 1_000_000 })
+    const s = await signState({ port: 54_321, clientState: 'abcdefgh1234', issuedAt: 1_000_000 }, 'k')
+    expect(await verifyState(s, 'k', 1_000_000 + 60_000)).toEqual({ port: 54_321, clientState: 'abcdefgh1234', issuedAt: 1_000_000 })
     expect(await verifyState(s, 'other', 1_000_000)).toBeUndefined()
     expect(await verifyState(s, 'k', 1_000_000 + 11 * 60_000)).toBeUndefined()
     expect(await verifyState(s.replace(/^./, 'x'), 'k', 1_000_000)).toBeUndefined()
@@ -70,7 +72,7 @@ describe('login state', () => {
     expect(loc.origin + loc.pathname).toBe('https://linear.app/oauth/authorize')
     expect(loc.searchParams.get('scope')).toBe('read')
     expect(loc.searchParams.get('redirect_uri')).toBe('https://hub.test/oauth/callback')
-    expect(await verifyState(loc.searchParams.get('state'), 'test-client-secret')).toMatchObject({ port: 54321 })
+    expect(await verifyState(loc.searchParams.get('state'), 'test-client-secret')).toMatchObject({ port: 54_321 })
   })
 
   it('/login without port shows a Polish help page', async () => {

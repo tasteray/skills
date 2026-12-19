@@ -12,7 +12,9 @@ export interface ParsedToken {
 }
 
 export function parseToken(token: string | null | undefined): ParsedToken | undefined {
-  if (!token) return undefined
+  if (!token) {
+    return undefined
+  }
   const m = TOKEN_RE.exec(token.trim())
   return m ? { userId: m[1]!, secret: m[2]! } : undefined
 }

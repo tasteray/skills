@@ -48,6 +48,6 @@ Opcjonalna zmienna: `SHARED_CLAUDE_LINEAR_USER_ID`.
 
 ```bash
 bun install
-bun run test && bun run typecheck
+bun run lint && bun run test && bun run test:workers && bun run typecheck
 LINEAR_API_KEY=... ./scripts/setup.sh   # deploy + LINEAR_WEBHOOK_SECRET + webhook w Linear
 ```

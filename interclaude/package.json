@@ -7,13 +7,16 @@
   "scripts": {
     "start": "bun install --frozen-lockfile --no-summary 1>&2 && bun src/server.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "bun lint",
+    "lint:fix": "bun lint --no-script --fix"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
+    "@types/bun": "1.5.0",
     "typescript": "^5.9.3"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }
