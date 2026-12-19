@@ -85,7 +85,7 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
       }
     } else if (payload.type === 'Comment') {
       const issueId = commentIssueId(payload)
-      let issue = issueId ? await dir.getIssue(issueId) : undefined
+      let issue: IssueInfo | undefined = issueId ? await dir.getIssue(issueId) : undefined
       if (!issue && issueId) {
         issue = await lookupIssue(env, issueId)
         if (issue) {

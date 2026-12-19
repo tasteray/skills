@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
 # One-time setup of interclaude-hub: deploy, set the webhook secret, create the Linear webhook.
-# Needs: wrangler logged in to the TasteRay Cloudflare account, and LINEAR_API_KEY (a Linear
-# personal API key of a workspace admin) in the environment. Secrets are never printed.
+# Needs: `bunx cf auth login` with access to the TasteRay Cloudflare account, and LINEAR_API_KEY (a Linear
+# personal API key of a workspace admin) in the environment. On a new account also LINEAR_OAUTH_CLIENT_ID
+# and LINEAR_OAUTH_CLIENT_SECRET: the deploy needs them, and an existing Worker keeps the ones it has. Secrets are never printed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${LINEAR_API_KEY:?Set LINEAR_API_KEY to a Linear personal API key (Settings > Security & access)}"
-TEAM_ID="${LINEAR_TEAM_ID:-$(node -e "console.log(require('fs').readFileSync('wrangler.jsonc','utf8').match(/\"LINEAR_TEAM_ID\":\s*\"([^\"]+)\"/)[1])")}"
+TEAM_ID="${LINEAR_TEAM_ID:-$(grep -oE "LINEAR_TEAM_ID: bindings\.text\('[^']+'" cloudflare.config.ts | cut -d"'" -f2)}"
 
 bun install --frozen-lockfile
-deploy_out="$(npx wrangler deploy 2>&1 | tee /dev/stderr)"
-HUB_URL="${HUB_URL:-$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' <<<"$deploy_out" | head -1)}"
-: "${HUB_URL:?Could not read the Worker URL from wrangler output; pass HUB_URL=https://...}"
-echo "Hub URL: $HUB_URL"
-
 secret="$(openssl rand -hex 32)"
-printf '%s' "$secret" | npx wrangler secret put LINEAR_WEBHOOK_SECRET >/dev/null
-echo "LINEAR_WEBHOOK_SECRET set"
+secrets_file="$(mktemp)"
+trap 'rm -f "$secrets_file"' EXIT
+{
+  echo "LINEAR_WEBHOOK_SECRET=$secret"
+  if [ -n "${LINEAR_OAUTH_CLIENT_ID:-}" ]; then echo "LINEAR_OAUTH_CLIENT_ID=$LINEAR_OAUTH_CLIENT_ID"; fi
+  if [ -n "${LINEAR_OAUTH_CLIENT_SECRET:-}" ]; then echo "LINEAR_OAUTH_CLIENT_SECRET=$LINEAR_OAUTH_CLIENT_SECRET"; fi
+} >"$secrets_file"
+deploy_out="$(bunx cf deploy --secrets-file "$secrets_file" 2>&1 | tee /dev/stderr)"
+HUB_URL="${HUB_URL:-$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' <<<"$deploy_out" | head -1)}"
+: "${HUB_URL:?Could not read the Worker URL from the deploy output; pass HUB_URL=https://...}"
+echo "Hub URL: $HUB_URL"
 
 body="$(SECRET="$secret" URL="$HUB_URL/linear/webhook" TEAM="$TEAM_ID" node -e '
   process.stdout.write(JSON.stringify({

@@ -72,7 +72,7 @@ Gdy nic nie ma, skill nic nie pisze.
 
 | Zmienna | Domyślnie | Po co |
 |---|---|---|
-| `INTERCLAUDE_HUB_URL` | adres Workera `interclaude-hub` | inny hub, np. preview albo lokalny `wrangler dev` |
+| `INTERCLAUDE_HUB_URL` | adres Workera `interclaude-hub` | inny hub, np. preview albo lokalny `cf dev` |
 
 ## Rozwój
 

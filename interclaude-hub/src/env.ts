@@ -5,7 +5,7 @@ export interface Env {
   USER_HUB: DurableObjectNamespace<UserHub>
   DIRECTORY: DurableObjectNamespace<Directory>
 
-  // vars (wrangler.jsonc)
+  // vars (cloudflare.config.ts)
   /** Team id (preferred, survives renames). */
   LINEAR_TEAM_ID?: string
   /** Team key, only a fallback when a payload carries no team id. */

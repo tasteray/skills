@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "cloudflare.config.ts", "vite.config.ts"]
 }

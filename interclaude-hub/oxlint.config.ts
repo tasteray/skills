@@ -11,7 +11,7 @@ const cloudflare = {
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
-  ignorePatterns: [...cloudflare.ignorePatterns, 'worker-configuration.d.ts', '.wrangler/**', 'dist/**'],
+  ignorePatterns: [...cloudflare.ignorePatterns, '.cloudflare/**', 'dist/**'],
   overrides: [
     {
       // Worker code: console is the logging channel (Workers Logs captures every console call).
