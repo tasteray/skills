@@ -3,4 +3,6 @@
 *.skill
 node_modules/
 elicitation-literature.txt
+.cloudflare/
 .wrangler/
+.dev.vars

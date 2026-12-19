@@ -32,7 +32,7 @@ Każda osoba ma swój Durable Object (SQLite): hashe tokenów, połączenia WebS
 
 ## Konfiguracja
 
-Zmienne jawne są w `wrangler.jsonc`. Sekrety (`wrangler secret put` albo panel Cloudflare, Workers > interclaude-hub > Settings > Variables and Secrets):
+Zmienne jawne są w `cloudflare.config.ts`. Sekrety (`bunx cf workers secrets update NAZWA --worker interclaude-hub` albo panel Cloudflare, Workers > interclaude-hub > Settings > Variables and Secrets):
 
 | Sekret | Wymagany | Po co |
 |---|---|---|

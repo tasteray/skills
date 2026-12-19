@@ -5,7 +5,7 @@ export default defineConfig({
   test: { include: ['test/workers/**/*.test.ts'] },
   plugins: [
     cloudflareTest({
-      wrangler: { configPath: './wrangler.jsonc' },
+      config: true,
       miniflare: {
         bindings: {
           LINEAR_WEBHOOK_SECRET: 'test-webhook-secret',
