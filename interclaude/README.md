@@ -78,6 +78,7 @@ Gdy nic nie ma, skill nic nie pisze.
 
 ```bash
 bun install
+bun lint
 bun test
 bunx tsc --noEmit
 claude plugin validate .

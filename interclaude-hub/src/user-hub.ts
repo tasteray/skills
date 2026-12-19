@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Env } from './env'
-import { QUEUE_CAP, QUEUE_TTL_MS, type HubEvent } from './events'
+import { QUEUE_CAP, QUEUE_TTL_MS } from './events';
+import type { HubEvent } from './events';
 import { timingSafeEqual } from './crypto'
 import { bearer, hashSecret, parseToken } from './tokens'
 
@@ -37,14 +38,18 @@ export class UserHub extends DurableObject<Env> {
     const hash = await hashSecret(secret)
     const rows = this.sql.exec<{ hash: string }>(`SELECT hash FROM tokens`).toArray()
     const match = rows.find((r) => timingSafeEqual(r.hash, hash))
-    if (!match) return false
+    if (!match) {
+      return false
+    }
     this.sql.exec(`UPDATE tokens SET last_used_at = ? WHERE hash = ?`, Date.now(), match.hash)
     return true
   }
 
   async revokeAll(): Promise<void> {
     this.sql.exec(`DELETE FROM tokens`)
-    for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'revoked')
+    for (const ws of this.ctx.getWebSockets()) {
+      ws.close(4001, 'revoked')
+    }
   }
 
   // ---- queue ----------------------------------------------------------------------------
@@ -58,9 +63,8 @@ export class UserHub extends DurableObject<Env> {
    * Sockets ordered oldest first. Only the newest one receives events: one person, one agent
    * session, so two sessions never both pick up the same task.
    */
-  private sockets(): WebSocket[] {
-    const at = (ws: WebSocket) => (ws.deserializeAttachment() as { connectedAt?: number } | null)?.connectedAt ?? 0
-    return this.ctx.getWebSockets().sort((a, b) => at(a) - at(b))
+  private sockets(): Array<WebSocket> {
+    return this.ctx.getWebSockets().sort((a, b) => connectedAt(a) - connectedAt(b))
   }
 
   private active(): WebSocket | undefined {
@@ -82,11 +86,13 @@ export class UserHub extends DurableObject<Env> {
         // closed socket; the event stays queued
       }
     }
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000)
+    if ((await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000)
+    }
     return { delivered, pending: this.count() }
   }
 
-  async pending(limit = QUEUE_CAP): Promise<HubEvent[]> {
+  async pending(limit = QUEUE_CAP): Promise<Array<HubEvent>> {
     this.purge()
     return this.sql
       .exec<{ payload: string }>(`SELECT payload FROM events ORDER BY created_at ASC, rowid ASC LIMIT ?`, Math.min(limit, QUEUE_CAP))
@@ -94,10 +100,12 @@ export class UserHub extends DurableObject<Env> {
       .map((r) => JSON.parse(r.payload) as HubEvent)
   }
 
-  async ack(ids: string[]): Promise<number> {
+  async ack(ids: Array<string>): Promise<number> {
     let n = 0
     for (const id of ids.slice(0, QUEUE_CAP)) {
-      if (typeof id !== 'string' || id.length > 64) continue
+      if (typeof id !== 'string' || id.length > 64) {
+        continue
+      }
       n += this.sql.exec(`DELETE FROM events WHERE id = ?`, id).rowsWritten
     }
     return n
@@ -117,19 +125,23 @@ export class UserHub extends DurableObject<Env> {
 
   async alarm(): Promise<void> {
     this.purge()
-    if (this.count() > 0) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000)
+    if (this.count() > 0) {
+      await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000)
+    }
   }
 
   // ---- WebSocket ------------------------------------------------------------------------
 
   async fetch(request: Request): Promise<Response> {
-    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 })
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {return new Response('expected websocket', { status: 426 })}
     const parsed = parseToken(bearer(request))
-    if (!parsed || !(await this.verifySecret(parsed.secret))) return new Response('unauthorized', { status: 401 })
+    if (!parsed || !(await this.verifySecret(parsed.secret))) {return new Response('unauthorized', { status: 401 })}
 
     // A laptop that slept leaves stale sockets behind: drop the oldest instead of refusing the new one.
     const open = this.sockets()
-    for (const ws of open.slice(0, Math.max(0, open.length - MAX_SOCKETS_PER_USER + 1))) ws.close(4008, 'too many connections')
+    for (const ws of open.slice(0, Math.max(0, open.length - MAX_SOCKETS_PER_USER + 1))) {
+      ws.close(4008, 'too many connections')
+    }
     // The newest connection wins; older sessions stay connected but idle.
     for (const ws of this.sockets()) {
       try {
@@ -145,7 +157,7 @@ export class UserHub extends DurableObject<Env> {
     server.serializeAttachment({ connectedAt: Date.now() })
     const pending = await this.pending()
     server.send(JSON.stringify({ type: 'hello', pending: pending.length }))
-    for (const event of pending) server.send(JSON.stringify({ type: 'event', event }))
+    for (const event of pending) {server.send(JSON.stringify({ type: 'event', event }))}
     return new Response(null, { status: 101, webSocket: client })
   }
 
@@ -161,7 +173,9 @@ export class UserHub extends DurableObject<Env> {
     } catch {
       return
     }
-    if (msg.type === 'ack' && Array.isArray(msg.ids)) await this.ack(msg.ids as string[])
+    if (msg.type === 'ack' && Array.isArray(msg.ids)) {
+      await this.ack(msg.ids as Array<string>)
+    }
   }
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {
@@ -171,15 +185,20 @@ export class UserHub extends DurableObject<Env> {
       // already closed
     }
     // If the active (newest) session went away, the next newest takes over with whatever is still waiting.
-    const at = (s: WebSocket) => (s.deserializeAttachment() as { connectedAt?: number } | null)?.connectedAt ?? 0
     const next = this.sockets().filter((s) => s !== ws).at(-1)
-    if (!next || at(next) > at(ws)) return
+    if (!next || connectedAt(next) > connectedAt(ws)) {
+      return
+    }
     const pending = await this.pending()
     try {
       next.send(JSON.stringify({ type: 'active', pending: pending.length }))
-      for (const event of pending) next.send(JSON.stringify({ type: 'event', event }))
+      for (const event of pending) {next.send(JSON.stringify({ type: 'event', event }))}
     } catch {
       // ignore
     }
   }
+}
+
+function connectedAt(ws: WebSocket): number {
+  return (ws.deserializeAttachment() as { connectedAt?: number } | null)?.connectedAt ?? 0
 }

@@ -41,11 +41,17 @@ async function login(request: Request, env: Env, url: URL): Promise<Response> {
 }
 
 async function oauthCallback(request: Request, env: Env, url: URL): Promise<Response> {
-  if (!oauthConfigured(env)) return page('Logowanie jeszcze nie działa', 'Brakuje konfiguracji OAuth w hubie.', 503)
+  if (!oauthConfigured(env)) {
+    return page('Logowanie jeszcze nie działa', 'Brakuje konfiguracji OAuth w hubie.', 503)
+  }
   const state = await verifyState(url.searchParams.get('state'), env.LINEAR_OAUTH_CLIENT_SECRET)
-  if (!state) return page('Logowanie wygasło', 'Link logowania jest nieważny albo wygasł. Uruchom logowanie jeszcze raz z pluginu.', 400)
+  if (!state) {
+    return page('Logowanie wygasło', 'Link logowania jest nieważny albo wygasł. Uruchom logowanie jeszcze raz z pluginu.', 400)
+  }
   const code = url.searchParams.get('code')
-  if (!code || code.length > 512) return page('Logowanie przerwane', 'Linear nie zwrócił kodu autoryzacji. Spróbuj ponownie.', 400)
+  if (!code || code.length > 512) {
+    return page('Logowanie przerwane', 'Linear nie zwrócił kodu autoryzacji. Spróbuj ponownie.', 400)
+  }
 
   let viewer
   try {
@@ -55,8 +61,8 @@ async function oauthCallback(request: Request, env: Env, url: URL): Promise<Resp
     } finally {
       await revokeAccessToken(accessToken)
     }
-  } catch (err) {
-    console.error('oauth callback failed', err)
+  } catch (error) {
+    console.error('oauth callback failed', error)
     return page('Logowanie nie powiodło się', 'Nie udało się potwierdzić konta w Linear. Spróbuj ponownie za chwilę.', 502)
   }
   if (env.LINEAR_ORG_URL_KEY && viewer.orgUrlKey !== env.LINEAR_ORG_URL_KEY) {
@@ -75,7 +81,9 @@ async function oauthCallback(request: Request, env: Env, url: URL): Promise<Resp
 
 async function authedHub(request: Request, env: Env) {
   const parsed = parseToken(bearer(request))
-  if (!parsed) return undefined
+  if (!parsed) {
+    return undefined
+  }
   const hub = env.USER_HUB.get(env.USER_HUB.idFromName(parsed.userId))
   return (await hub.verifySecret(parsed.secret)) ? { hub, userId: parsed.userId } : undefined
 }
@@ -96,58 +104,62 @@ export default {
         })
 
       case 'POST /linear/webhook':
-        if (!webhookLimiter.allow(ip)) return json({ error: 'rate limited' }, 429)
+        if (!webhookLimiter.allow(ip)) {return json({ error: 'rate limited' }, 429)}
         return handleWebhook(request, env)
 
       case 'GET /login':
-        if (!loginLimiter.allow(ip)) return page('Za dużo prób', 'Odczekaj minutę i spróbuj ponownie.', 429)
+        if (!loginLimiter.allow(ip)) {
+          return page('Za dużo prób', 'Odczekaj minutę i spróbuj ponownie.', 429)
+        }
         return login(request, env, url)
 
       case 'GET /oauth/callback':
-        if (!loginLimiter.allow(ip)) return page('Za dużo prób', 'Odczekaj minutę i spróbuj ponownie.', 429)
+        if (!loginLimiter.allow(ip)) {
+          return page('Za dużo prób', 'Odczekaj minutę i spróbuj ponownie.', 429)
+        }
         return oauthCallback(request, env, url)
 
       case 'GET /ws': {
-        if (!apiLimiter.allow(ip)) return json({ error: 'rate limited' }, 429)
-        if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return json({ error: 'expected websocket' }, 426)
+        if (!apiLimiter.allow(ip)) {return json({ error: 'rate limited' }, 429)}
+        if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {return json({ error: 'expected websocket' }, 426)}
         const parsed = parseToken(bearer(request))
-        if (!parsed) return json({ error: 'unauthorized' }, 401)
+        if (!parsed) {return json({ error: 'unauthorized' }, 401)}
         return env.USER_HUB.get(env.USER_HUB.idFromName(parsed.userId)).fetch(request)
       }
 
       case 'GET /me': {
-        if (!apiLimiter.allow(ip)) return json({ error: 'rate limited' }, 429)
+        if (!apiLimiter.allow(ip)) {return json({ error: 'rate limited' }, 429)}
         const a = await authedHub(request, env)
-        if (!a) return json({ error: 'unauthorized' }, 401)
+        if (!a) {return json({ error: 'unauthorized' }, 401)}
         return json({ user_id: a.userId, ...(await a.hub.info()) })
       }
 
       case 'GET /inbox': {
-        if (!apiLimiter.allow(ip)) return json({ error: 'rate limited' }, 429)
+        if (!apiLimiter.allow(ip)) {return json({ error: 'rate limited' }, 429)}
         const a = await authedHub(request, env)
-        if (!a) return json({ error: 'unauthorized' }, 401)
+        if (!a) {return json({ error: 'unauthorized' }, 401)}
         return json({ events: await a.hub.pending() })
       }
 
       case 'POST /inbox/ack': {
-        if (!apiLimiter.allow(ip)) return json({ error: 'rate limited' }, 429)
+        if (!apiLimiter.allow(ip)) {return json({ error: 'rate limited' }, 429)}
         const a = await authedHub(request, env)
-        if (!a) return json({ error: 'unauthorized' }, 401)
+        if (!a) {return json({ error: 'unauthorized' }, 401)}
         const text = await request.text()
-        if (text.length > 32 * 1024) return json({ error: 'too large' }, 413)
+        if (text.length > 32 * 1024) {return json({ error: 'too large' }, 413)}
         let ids: unknown
         try {
           ids = (JSON.parse(text) as { ids?: unknown }).ids
         } catch {
           return json({ error: 'bad json' }, 400)
         }
-        if (!Array.isArray(ids)) return json({ error: 'ids must be an array' }, 400)
+        if (!Array.isArray(ids)) {return json({ error: 'ids must be an array' }, 400)}
         return json({ acked: await a.hub.ack(ids.filter((i): i is string => typeof i === 'string')) })
       }
 
       case 'GET /debug/recent': {
         const token = bearer(request)
-        if (!env.DEBUG_TOKEN || !token || !timingSafeEqual(token, env.DEBUG_TOKEN)) return json({ error: 'not found' }, 404)
+        if (!env.DEBUG_TOKEN || !token || !timingSafeEqual(token, env.DEBUG_TOKEN)) {return json({ error: 'not found' }, 404)}
         return json(await env.DIRECTORY.get(env.DIRECTORY.idFromName('main')).recent())
       }
 

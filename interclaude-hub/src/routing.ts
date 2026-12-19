@@ -1,11 +1,12 @@
-import { COMMENT_MAX_CHARS, type EventKind, type HubEvent, truncate } from './events'
+import { COMMENT_MAX_CHARS, truncate } from './events';
+import type { EventKind, HubEvent } from './events';
 
 export interface RoutingConfig {
   teamId?: string
   teamKey?: string
   approved: string
   review: string
-  closed: string[]
+  closed: Array<string>
   sharedLabel: string
   sharedLabelId?: string
   sharedClaudeUserId?: string
@@ -22,8 +23,8 @@ export interface IssueInfo {
   stateName?: string
   assigneeId?: string
   creatorId?: string
-  labelNames: string[]
-  labelIds?: string[]
+  labelNames: Array<string>
+  labelIds?: Array<string>
 }
 
 export type Target = { type: 'user'; userId: string } | { type: 'slack' }
@@ -38,8 +39,8 @@ export interface RouteResult {
   issue?: IssueInfo
   /** Issue id a Comment points at, when the router needs it looked up. */
   needsIssue?: string
-  deliveries: Delivery[]
-  skipped: string[]
+  deliveries: Array<Delivery>
+  skipped: Array<string>
 }
 
 type Json = Record<string, unknown>
@@ -72,11 +73,13 @@ export function configFromEnv(env: {
 /** Builds an IssueInfo from an Issue webhook `data` object (or a GraphQL issue node). */
 export function issueFromData(data: Json): IssueInfo | undefined {
   const id = str(data.id)
-  if (!id) return undefined
+  if (!id) {
+    return undefined
+  }
   const team = obj(data.team)
   const state = obj(data.state)
   const labelsField = data.labels
-  const labelNodes = Array.isArray(labelsField) ? labelsField : Array.isArray(obj(labelsField)?.nodes) ? (obj(labelsField)!.nodes as unknown[]) : []
+  const labelNodes = Array.isArray(labelsField) ? labelsField : Array.isArray(obj(labelsField)?.nodes) ? (obj(labelsField)!.nodes as Array<unknown>) : []
   return {
     id,
     identifier: str(data.identifier) ?? id,
@@ -96,13 +99,19 @@ export function issueFromData(data: Json): IssueInfo | undefined {
 }
 
 export function isTeamIssue(issue: Pick<IssueInfo, 'teamKey' | 'teamId'>, cfg: RoutingConfig): boolean {
-  if (cfg.teamId && issue.teamId) return issue.teamId === cfg.teamId
-  if (cfg.teamKey && issue.teamKey) return issue.teamKey === cfg.teamKey
+  if (cfg.teamId && issue.teamId) {
+    return issue.teamId === cfg.teamId
+  }
+  if (cfg.teamKey && issue.teamKey) {
+    return issue.teamKey === cfg.teamKey
+  }
   return false
 }
 
 export function isShared(issue: IssueInfo, cfg: RoutingConfig): boolean {
-  if (cfg.sharedLabelId && issue.labelIds?.includes(cfg.sharedLabelId)) return true
+  if (cfg.sharedLabelId && issue.labelIds?.includes(cfg.sharedLabelId)) {
+    return true
+  }
   return issue.labelNames.includes(cfg.sharedLabel)
 }
 
@@ -134,10 +143,12 @@ function actorName(payload: Json): string {
 export function routeIssue(payload: Json, cfg: RoutingConfig): RouteResult {
   const data = obj(payload.data)
   const issue = data ? issueFromData(data) : undefined
-  if (!issue) return { deliveries: [], skipped: ['issue: no data'] }
-  if (!isTeamIssue(issue, cfg)) return { deliveries: [], skipped: [`issue ${issue.identifier}: other team`] }
+  if (!issue) {return { deliveries: [], skipped: ['issue: no data'] }}
+  if (!isTeamIssue(issue, cfg)) {return { deliveries: [], skipped: [`issue ${issue.identifier}: other team`] }}
   const result: RouteResult = { issue, deliveries: [], skipped: [] }
-  if (payload.action !== 'update') return result
+  if (payload.action !== 'update') {
+    return result
+  }
 
   const from = obj(payload.updatedFrom) ?? {}
   const stateChanged = 'stateId' in from && from.stateId !== data!.stateId
@@ -180,9 +191,9 @@ export function commentIssueId(payload: Json): string | undefined {
 /** Routes a Comment webhook (case b). `issue` comes from the Directory cache or a Linear lookup. */
 export function routeComment(payload: Json, issue: IssueInfo | undefined, cfg: RoutingConfig): RouteResult {
   const data = obj(payload.data)
-  if (!data) return { deliveries: [], skipped: ['comment: no data'] }
-  if (payload.action !== 'create') return { deliveries: [], skipped: [] }
-  if (!issue) return { deliveries: [], skipped: [`comment ${str(data.id)}: unknown issue ${commentIssueId(payload)}`] }
+  if (!data) {return { deliveries: [], skipped: ['comment: no data'] }}
+  if (payload.action !== 'create') {return { deliveries: [], skipped: [] }}
+  if (!issue) {return { deliveries: [], skipped: [`comment ${str(data.id)}: unknown issue ${commentIssueId(payload)}`] }}
 
   // A thin issue object in the comment can carry fresher title/team; prefer cached routing fields.
   const thin = obj(data.issue)
@@ -194,14 +205,14 @@ export function routeComment(payload: Json, issue: IssueInfo | undefined, cfg: R
     teamKey: issue.teamKey ?? str(obj(thin?.team)?.key),
     teamId: issue.teamId ?? str(thin?.teamId),
   }
-  if (!isTeamIssue(merged, cfg)) return { deliveries: [], skipped: [`comment on ${merged.identifier}: other team`] }
+  if (!isTeamIssue(merged, cfg)) {return { deliveries: [], skipped: [`comment on ${merged.identifier}: other team`] }}
 
   const authorId = str(data.userId) ?? str(obj(data.user)?.id)
-  if (!authorId) return { deliveries: [], skipped: [`comment on ${merged.identifier}: no human author`] }
+  if (!authorId) {return { deliveries: [], skipped: [`comment on ${merged.identifier}: no human author`] }}
 
   const target = authorId === merged.assigneeId ? merged.creatorId : merged.assigneeId
-  if (!target) return { deliveries: [], skipped: [`comment on ${merged.identifier}: nobody to notify`] }
-  if (target === authorId) return { deliveries: [], skipped: [`comment on ${merged.identifier}: author is the target`] }
+  if (!target) {return { deliveries: [], skipped: [`comment on ${merged.identifier}: nobody to notify`] }}
+  if (target === authorId) {return { deliveries: [], skipped: [`comment on ${merged.identifier}: author is the target`] }}
 
   const actor = str(obj(data.user)?.name) ?? actorName(payload)
   const ts = str(data.createdAt) ?? str(payload.createdAt) ?? new Date().toISOString()
@@ -217,9 +228,10 @@ const SLACK_TEMPLATES: Record<EventKind, (e: HubEvent) => string> = {
   task_closed: (e) => `zadanie ${e.issue} jest zamknięte (${e.state}): ${e.title} ${e.url}`,
 }
 
+const safe = (s: string) => s.replaceAll(/[<>]/g, '').replaceAll(/@(channel|here|everyone)/gi, '$1')
+
 /** Slack text for the shared Claude. The literal mention is what wakes it. */
 export function slackText(event: HubEvent, claudeUserId: string): string {
-  const safe = (s: string) => s.replace(/[<>]/g, '').replace(/@(channel|here|everyone)/gi, '$1')
   const text = SLACK_TEMPLATES[event.kind]({ ...event, title: safe(event.title), actor: safe(event.actor) })
   return `<@${claudeUserId}> ${text}`
 }

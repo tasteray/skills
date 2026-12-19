@@ -41,7 +41,9 @@ export class Directory extends DurableObject<Env> {
     const now = Date.now()
     this.sql.exec(`DELETE FROM deliveries WHERE at < ?`, now - DELIVERY_TTL_MS)
     const seen = this.sql.exec(`SELECT 1 FROM deliveries WHERE id = ?`, id).toArray().length > 0
-    if (seen) return false
+    if (seen) {
+      return false
+    }
     this.sql.exec(`INSERT INTO deliveries (id, at) VALUES (?, ?)`, id, now)
     return true
   }
@@ -50,9 +52,11 @@ export class Directory extends DurableObject<Env> {
     this.sql.exec(`DELETE FROM deliveries WHERE id = ?`, id)
   }
 
-  async log(lines: string[], raw?: string): Promise<void> {
+  async log(lines: Array<string>, raw?: string): Promise<void> {
     const now = Date.now()
-    for (const line of lines) this.sql.exec(`INSERT INTO log (at, line) VALUES (?, ?)`, now, line.slice(0, 500))
+    for (const line of lines) {
+      this.sql.exec(`INSERT INTO log (at, line) VALUES (?, ?)`, now, line.slice(0, 500))
+    }
     this.sql.exec(`DELETE FROM log WHERE seq NOT IN (SELECT seq FROM log ORDER BY seq DESC LIMIT ?)`, LOG_KEEP)
     if (raw) {
       this.sql.exec(`INSERT INTO raw (at, body) VALUES (?, ?)`, now, raw.slice(0, RAW_MAX_CHARS))
@@ -60,11 +64,12 @@ export class Directory extends DurableObject<Env> {
     }
   }
 
-  async recent(): Promise<{ log: { at: string; line: string }[]; raw: { at: string; body: string }[] }> {
-    const iso = (ms: number) => new Date(ms).toISOString()
+  async recent(): Promise<{ log: Array<{ at: string; line: string }>; raw: Array<{ at: string; body: string }> }> {
     return {
       log: this.sql.exec<{ at: number; line: string }>(`SELECT at, line FROM log ORDER BY seq DESC LIMIT 50`).toArray().map((r) => ({ at: iso(r.at), line: r.line })),
       raw: this.sql.exec<{ at: number; body: string }>(`SELECT at, body FROM raw ORDER BY seq DESC`).toArray().map((r) => ({ at: iso(r.at), body: r.body })),
     }
   }
 }
+
+const iso = (ms: number) => new Date(ms).toISOString()

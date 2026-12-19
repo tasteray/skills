@@ -15,9 +15,11 @@ export interface LoginState {
 }
 
 export function parsePort(v: string | null): number | undefined {
-  if (!v || !/^\d{2,5}$/.test(v)) return undefined
+  if (!v || !/^\d{2,5}$/.test(v)) {
+    return undefined
+  }
   const n = Number(v)
-  return n >= 1024 && n <= 65535 ? n : undefined
+  return n >= 1024 && n <= 65_535 ? n : undefined
 }
 
 export function validClientState(v: string | null): v is string {
@@ -35,16 +37,26 @@ export async function signState(s: LoginState, key: string): Promise<string> {
 }
 
 export async function verifyState(state: string | null, key: string, now = Date.now()): Promise<LoginState | undefined> {
-  if (!state || state.length > 1024) return undefined
+  if (!state || state.length > 1024) {
+    return undefined
+  }
   const [body, sig] = state.split('.')
-  if (!body || !sig) return undefined
+  if (!body || !sig) {
+    return undefined
+  }
   const expected = base64url(await hmacSha256(`interclaude-state:${key}`, body))
-  if (!timingSafeEqual(expected, sig)) return undefined
+  if (!timingSafeEqual(expected, sig)) {
+    return undefined
+  }
   try {
     const v = JSON.parse(dec.decode(fromBase64url(body))) as { p: number; s: string; t: number }
-    if (typeof v.t !== 'number' || now - v.t > STATE_MAX_AGE_MS || v.t - now > 60_000) return undefined
+    if (typeof v.t !== 'number' || now - v.t > STATE_MAX_AGE_MS || v.t - now > 60_000) {
+      return undefined
+    }
     const port = parsePort(String(v.p))
-    if (!port || !validClientState(v.s)) return undefined
+    if (!port || !validClientState(v.s)) {
+      return undefined
+    }
     return { port, clientState: v.s, issuedAt: v.t }
   } catch {
     return undefined
@@ -74,9 +86,11 @@ export async function exchangeCode(code: string, redirectUri: string, clientId: 
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ code, redirect_uri: redirectUri, client_id: clientId, client_secret: clientSecret, grant_type: 'authorization_code' }),
   })
-  if (!res.ok) throw new Error(`token exchange failed: ${res.status}`)
+  if (!res.ok) {throw new Error(`token exchange failed: ${res.status}`)}
   const json = (await res.json()) as { access_token?: string }
-  if (!json.access_token) throw new Error('token exchange: no access_token')
+  if (!json.access_token) {
+    throw new Error('token exchange: no access_token')
+  }
   return json.access_token
 }
 
@@ -86,10 +100,12 @@ export async function fetchViewer(accessToken: string): Promise<LinearViewer> {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({ query: '{ viewer { id name } organization { urlKey } }' }),
   })
-  if (!res.ok) throw new Error(`viewer query failed: ${res.status}`)
+  if (!res.ok) {throw new Error(`viewer query failed: ${res.status}`)}
   const json = (await res.json()) as { data?: { viewer?: { id: string; name: string }; organization?: { urlKey?: string } } }
   const viewer = json.data?.viewer
-  if (!viewer?.id) throw new Error('viewer query: no viewer')
+  if (!viewer?.id) {
+    throw new Error('viewer query: no viewer')
+  }
   return { id: viewer.id, name: viewer.name, orgUrlKey: json.data?.organization?.urlKey }
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { routeComment, routeIssue, slackText, type IssueInfo } from '../src/routing'
+import { routeComment, routeIssue, slackText } from '../src/routing';
+import type { IssueInfo } from '../src/routing';
 import { ALICE, BOB, SHARED, cfg, commentPayload, issuePayload } from './fixtures'
 
 const issue: IssueInfo = {

@@ -20,16 +20,20 @@ export function issuePayload(opts: {
   assigneeId?: string
   prevAssigneeId?: string | null
   creatorId?: string
-  labels?: string[]
-  labelIds?: string[]
+  labels?: Array<string>
+  labelIds?: Array<string>
   team?: { id: string; key: string; name: string }
   id?: string
   identifier?: string
   ts?: number
 }) {
   const from: Record<string, unknown> = { updatedAt: '2026-11-18T10:00:00.000Z' }
-  if (opts.prevStateId !== undefined) from.stateId = opts.prevStateId
-  if (opts.prevAssigneeId !== undefined) from.assigneeId = opts.prevAssigneeId
+  if (opts.prevStateId !== undefined) {
+    from.stateId = opts.prevStateId
+  }
+  if (opts.prevAssigneeId !== undefined) {
+    from.assigneeId = opts.prevAssigneeId
+  }
   return {
     action: opts.action ?? 'update',
     type: 'Issue',
@@ -53,7 +57,7 @@ export function issuePayload(opts: {
       labels: (opts.labels ?? []).map((name) => ({ id: `label-${name}`, name })),
       labelIds: opts.labelIds ?? (opts.labels ?? []).map((name) => `label-${name}`),
     },
-    ...(opts.action === 'update' || opts.action === undefined ? { updatedFrom: from } : {}),
+    ...(opts.action === 'update' || opts.action === undefined ? { updatedFrom: from } : null),
   }
 }
 
